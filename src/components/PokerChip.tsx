@@ -1,36 +1,16 @@
-import { useState, useEffect } from 'react'
-
 interface PokerChipProps {
-  cursorPos: { x: number; y: number }
+  isRevealing: boolean
 }
 
-const PokerChip = ({ cursorPos }: PokerChipProps) => {
-  const [isRevealing, setIsRevealing] = useState(false)
-  const [chipCenter, setChipCenter] = useState({ x: 0, y: 0 })
-
-  useEffect(() => {
-    // Calculate center of hero section
-    const centerX = window.innerWidth / 2
-    const centerY = window.innerHeight / 2
-    setChipCenter({ x: centerX, y: centerY })
-
-    // Check if cursor is near chip
-    const distance = Math.sqrt(
-      Math.pow(cursorPos.x - centerX, 2) + Math.pow(cursorPos.y - centerY, 2)
-    )
-
-    // Reveal if cursor is within 300px of chip center
-    setIsRevealing(distance < 300)
-  }, [cursorPos])
-
+const PokerChip = ({ isRevealing }: PokerChipProps) => {
   return (
-    <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none">
+    <div className="absolute top-[40%] sm:top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none">
       <svg
         xmlns="http://www.w3.org/2000/svg"
         viewBox="0 0 200 200"
-        width={320}
-        height={320}
-        className="drop-shadow-2xl transition-transform duration-500"
+        role="img"
+        aria-label="Poker Face chip that turns to show where your logo goes"
+        className="w-[220px] h-[220px] sm:w-[300px] sm:h-[300px] md:w-[340px] md:h-[340px] transition-[filter] duration-500"
         style={{
           filter: isRevealing ? 'drop-shadow(0 0 40px rgba(212, 175, 55, 0.6))' : 'drop-shadow(0 0 20px rgba(0, 0, 0, 0.8))',
         }}

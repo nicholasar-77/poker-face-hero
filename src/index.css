@@ -5,9 +5,36 @@
 @tailwind utilities;
 
 * {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Inter', system-ui, sans-serif;
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: 'Playfair Display', serif;
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+html, body {
+  background: #0f0f0f;
+}
+
+/* Drawn stand-in scenes used until real hero photography is set in src/config.ts */
+
+/* Base: dark casino felt under a warm overhead light */
+.scene-felt {
+  background-color: #0b1410;
+  background-image:
+    radial-gradient(ellipse 70% 55% at 50% 42%, rgba(212, 175, 55, 0.14), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 45%, #123024 0%, #0b1c15 45%, #070d0a 100%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.012) 0 2px, transparent 2px 5px);
+}
+
+/* Reveal: the "custom" version, a field of branded chips in gold and burgundy */
+.scene-custom {
+  background-color: #1a0d10;
+  background-image:
+    radial-gradient(circle at 50% 50%, transparent 0 17px, #d4af37 17px 19px, transparent 19px 26px, #d4af37 26px 28px, #a3293a 28px 34px, transparent 34px),
+    radial-gradient(circle at 50% 50%, #fbbf24 0 6px, transparent 6px),
+    radial-gradient(circle at 50% 50%, transparent 0 17px, #7a1f2b 17px 19px, transparent 19px 26px, #fbbf24 26px 28px, #2a1418 28px 34px, transparent 34px),
+    radial-gradient(ellipse 80% 70% at 50% 45%, #5a2430 0%, #2a1218 100%);
+  background-size: 96px 96px, 96px 96px, 96px 96px, 100% 100%;
+  background-position: 0 0, 0 0, 48px 48px, 0 0;
 }

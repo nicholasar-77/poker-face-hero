@@ -1,31 +1,17 @@
-interface GridBackgroundProps {
-  gridOffset: { x: number; y: number }
-}
-
-const GridBackground = ({ gridOffset }: GridBackgroundProps) => {
+// Gold grid that drifts with the cursor via the --grid-x / --grid-y variables set by Hero
+const GridBackground = () => {
   return (
-    <svg
-      className="absolute inset-0 w-full h-full z-0 pointer-events-none"
-      style={{ opacity: 0.05 }}
-      xmlns="http://www.w3.org/2000/svg"
-      width="100%"
-      height="100%"
-      preserveAspectRatio="none"
-    >
-      <defs>
-        <pattern
-          id="grid"
-          width="48"
-          height="48"
-          patternUnits="userSpaceOnUse"
-          x={gridOffset.x}
-          y={gridOffset.y}
-        >
-          <path d="M 48 0 L 0 0 0 48" fill="none" stroke="#d4af37" strokeWidth="0.6" />
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#grid)" />
-    </svg>
+    <div
+      aria-hidden="true"
+      className="absolute inset-0 z-[5] pointer-events-none"
+      style={{
+        opacity: 0.08,
+        backgroundImage:
+          'linear-gradient(to right, #d4af37 0.6px, transparent 0.6px), linear-gradient(to bottom, #d4af37 0.6px, transparent 0.6px)',
+        backgroundSize: '48px 48px',
+        backgroundPosition: 'var(--grid-x, 0px) var(--grid-y, 0px)',
+      }}
+    />
   )
 }
 

@@ -3,83 +3,143 @@ import { Sparkles } from 'lucide-react'
 import RevealLayer from './RevealLayer'
 import PokerChip from './PokerChip'
 import GridBackground from './GridBackground'
+import { HERO_IMAGES } from '../config'
+
+// Distance (px) from the chip centre at which the chip flips to its "your logo" face
+const REVEAL_DISTANCE = 220
+// After a touch ends or the pointer leaves, wait this long before the spotlight drifts again
+const IDLE_RESUME_MS = 2500
+// The chip sits at 40% height on phones (Tailwind `top-[40%] sm:top-1/2`) and centred from 640px up
+const chipYRatio = (width: number) => (width < 640 ? 0.4 : 0.5)
 
 const Hero = () => {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 })
-  const mouseRef = useRef({ x: 0, y: 0 })
-  const smoothRef = useRef({ x: 0, y: 0 })
-  const gridOffsetRef = useRef({ x: 0, y: 0 })
-  const animationFrameRef = useRef<number>()
+  const containerRef = useRef<HTMLElement>(null)
+  const [isRevealing, setIsRevealing] = useState(false)
 
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      mouseRef.current = { x: e.clientX, y: e.clientY }
+    const el = containerRef.current
+    if (!el) return
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const target = { x: 0, y: 0 }
+    const smooth = { x: 0, y: 0 }
+    const grid = { x: 0, y: 0 }
+    let pointerActive = false
+    let lastPointerAt = 0
+    let revealing = false
+    let frameId = 0
+    const start = performance.now()
+
+    const rect = () => el.getBoundingClientRect()
+
+    // Start the spotlight on the chip so the first frame already shows the effect
+    const r0 = rect()
+    smooth.x = target.x = r0.width / 2
+    smooth.y = target.y = r0.height * chipYRatio(r0.width)
+
+    const setReveal = (next: boolean) => {
+      if (next !== revealing) {
+        revealing = next
+        setIsRevealing(next)
+      }
     }
 
-    const animate = () => {
-      // Ease smooth toward mouse
-      smoothRef.current.x += (mouseRef.current.x - smoothRef.current.x) * 0.1
-      smoothRef.current.y += (mouseRef.current.y - smoothRef.current.y) * 0.1
+    if (reducedMotion) {
+      el.style.setProperty('--spot-x', `${smooth.x}px`)
+      el.style.setProperty('--spot-y', `${smooth.y}px`)
+      setReveal(true)
+      return
+    }
 
-      // Update cursor position for reveal layer
-      setCursorPos({ x: smoothRef.current.x, y: smoothRef.current.y })
+    const onPointer = (e: PointerEvent) => {
+      const r = rect()
+      target.x = e.clientX - r.left
+      target.y = e.clientY - r.top
+      pointerActive = true
+      lastPointerAt = performance.now()
+    }
+    const onPointerEnd = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse' || e.type === 'pointerleave') {
+        pointerActive = false
+        lastPointerAt = performance.now()
+      }
+    }
 
-      // Compute grid offset
-      if (containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect()
-        const cx = (smoothRef.current.x - rect.left) / rect.width - 0.5
-        const cy = (smoothRef.current.y - rect.top) / rect.height - 0.5
+    const animate = (now: number) => {
+      const r = rect()
+      const cx = r.width / 2
+      const cy = r.height * chipYRatio(r.width)
 
-        gridOffsetRef.current.x += (cx * 16 - gridOffsetRef.current.x) * 0.06
-        gridOffsetRef.current.y += (cy * 16 - gridOffsetRef.current.y) * 0.06
+      // With no pointer (phones, first load, idle), drift the spotlight around the chip
+      if (!pointerActive && now - lastPointerAt > IDLE_RESUME_MS) {
+        const t = (now - start) / 1000
+        const radius = Math.min(r.width, r.height) * 0.28
+        target.x = cx + Math.cos(t * 0.6) * radius
+        target.y = cy + Math.sin(t * 0.9) * radius * 0.6
       }
 
-      animationFrameRef.current = requestAnimationFrame(animate)
+      smooth.x += (target.x - smooth.x) * 0.1
+      smooth.y += (target.y - smooth.y) * 0.1
+
+      const nx = smooth.x / r.width - 0.5
+      const ny = smooth.y / r.height - 0.5
+      grid.x += (nx * 16 - grid.x) * 0.06
+      grid.y += (ny * 16 - grid.y) * 0.06
+
+      // Write to CSS variables instead of React state, so nothing re-renders per frame
+      el.style.setProperty('--spot-x', `${smooth.x}px`)
+      el.style.setProperty('--spot-y', `${smooth.y}px`)
+      el.style.setProperty('--grid-x', `${grid.x}px`)
+      el.style.setProperty('--grid-y', `${grid.y}px`)
+
+      setReveal(Math.hypot(smooth.x - cx, smooth.y - cy) < REVEAL_DISTANCE)
+
+      frameId = requestAnimationFrame(animate)
     }
 
-    window.addEventListener('mousemove', handleMouseMove)
-    animationFrameRef.current = requestAnimationFrame(animate)
+    el.addEventListener('pointermove', onPointer)
+    el.addEventListener('pointerdown', onPointer)
+    el.addEventListener('pointerup', onPointerEnd)
+    el.addEventListener('pointercancel', onPointerEnd)
+    el.addEventListener('pointerleave', onPointerEnd)
+    frameId = requestAnimationFrame(animate)
 
     return () => {
-      window.removeEventListener('mousemove', handleMouseMove)
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current)
-      }
+      el.removeEventListener('pointermove', onPointer)
+      el.removeEventListener('pointerdown', onPointer)
+      el.removeEventListener('pointerup', onPointerEnd)
+      el.removeEventListener('pointercancel', onPointerEnd)
+      el.removeEventListener('pointerleave', onPointerEnd)
+      cancelAnimationFrame(frameId)
     }
   }, [])
 
   return (
     <section
       ref={containerRef}
-      className="relative w-full overflow-hidden"
-      style={{
-        height: '100vh',
-        background: 'linear-gradient(135deg, #1a1a1a 0%, #0f0f0f 100%)',
-      }}
+      aria-label="Poker Face custom poker chips"
+      className="relative w-full overflow-hidden min-h-[640px] h-[100svh]"
+      style={{ touchAction: 'pan-y' }}
     >
-      {/* Grid Background */}
-      <GridBackground gridOffset={gridOffsetRef.current} />
-
-      {/* Base Image */}
+      {/* Base scene */}
       <div
-        className="absolute inset-0 bg-center bg-cover bg-no-repeat z-10"
-        style={{
-          backgroundImage: `url('https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260512_012043_9764f2d0-5c6e-4faa-94a6-a8253df08c5e.png&w=1280&q=85')`,
-        }}
+        className={`absolute inset-0 z-0 bg-center bg-cover bg-no-repeat ${HERO_IMAGES.base ? '' : 'scene-felt'}`}
+        style={HERO_IMAGES.base ? { backgroundImage: `url('${HERO_IMAGES.base}')` } : undefined}
       />
+
+      <GridBackground />
+
+      {/* Reveal Layer: the customised scene, shown through a spotlight */}
+      <RevealLayer bgImage={HERO_IMAGES.reveal} />
 
       {/* Poker Chip Centerpiece */}
-      <PokerChip cursorPos={cursorPos} />
+      <PokerChip isRevealing={isRevealing} />
 
-      {/* Reveal Layer */}
-      <RevealLayer
-        cursorPos={cursorPos}
-        bgImage="https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260512_012949_6b24738e-6e5f-4b6f-93d7-5772f4d32285.png&w=1280&q=85"
-      />
+      {/* Legibility fade behind the copy */}
+      <div className="absolute inset-x-0 bottom-0 h-2/3 z-40 pointer-events-none bg-gradient-to-t from-poker-black via-poker-black/70 to-transparent" />
 
       {/* Hero Text */}
-      <div className="absolute bottom-12 sm:bottom-12 md:bottom-20 left-5 sm:left-8 md:left-12 max-w-[280px] sm:max-w-sm z-50">
+      <div className="absolute bottom-10 sm:bottom-12 md:bottom-20 left-5 sm:left-8 md:left-12 right-5 max-w-[320px] sm:max-w-sm z-50">
         <p className="text-[10px] sm:text-[11px] font-semibold tracking-[0.2em] text-poker-gold-light uppercase mb-3 sm:mb-4">
           Premium Custom Poker Chips
         </p>
